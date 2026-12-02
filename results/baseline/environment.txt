@@ -1,0 +1,12 @@
+snapshot: 2026-12-02T03:19:14Z
+upstream base commit: 5148db26d5673e3da9d624642f565360ee7a440e
+reve submodule: 20e1f62d7423d6e408fb56a1fa51a763b8a02382 reve
+open_vins (ov_eval, cross-check only): 69488123ed9362dd44b6f28e7f4680abbff1442b
+docker image id: sha256:231b617ea6df87df0db42939a22a6a0769d064cec5c242b00a1b5db3ce0b3ec5
+ROS: noetic
+NAME="Ubuntu"
+VERSION="20.04.6 LTS (Focal Fossa)"
+evo                        1.31.1    
+matplotlib                 3.7.5     
+numpy                      1.17.4    
+scipy                      1.10.1    
