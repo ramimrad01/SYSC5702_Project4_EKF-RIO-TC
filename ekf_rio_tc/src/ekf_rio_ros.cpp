@@ -1,3 +1,5 @@
+#include <fstream>
+#include <iomanip>
 #include <ekf_rio_tc/EkfRioCovariance.h>
 #include <ekf_rio_tc/EkfRioState.h>
 #include <ekf_rio_tc/ekf_rio_ros.h>
@@ -429,6 +431,25 @@ void EkfRioRos::publish() {
   pose_stamped.header.stamp = ekf_rio_filter_.getTimestamp();
   pose_stamped.header.frame_id = config_.global_frame_id;
   pose_stamped.pose = tf2::toMsg(pose_ros);
+  {
+    static std::ofstream traj_file;
+    static bool traj_init = false;
+    if (!traj_init) {
+      std::string export_path;
+      if (ros::param::get("~export_path", export_path) && !export_path.empty()) {
+        traj_file.open(export_path);
+        traj_file << std::fixed << std::setprecision(6);
+      }
+      traj_init = true;
+    }
+    if (traj_file.is_open()) {
+      const auto &pp = pose_stamped.pose.position;
+      const auto &qq = pose_stamped.pose.orientation;
+      traj_file << pose_stamped.header.stamp.toSec() << " " << pp.x << " "
+                << pp.y << " " << pp.z << " " << qq.x << " " << qq.y << " "
+                << qq.z << " " << qq.w << "\n";
+    }
+  }
   pub_pose_.publish(pose_stamped);
 
   // twist

@@ -1,0 +1,7 @@
+*.orig
+*.tum
+__pycache__/
+*.pyc
+build/
+devel/
+logs/

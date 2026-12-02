@@ -17,13 +17,16 @@
     <arg name="export_directory" default="$(find ekf_rio_tc)/results"/>
     
     <arg name="log_level" default="Info"/>
+    <arg name="tag" default="0"/>
+    <arg name="export_path" default="/data/est/$(arg sequence)_$(arg config)_$(arg tag).tum"/>
 
-    <node name="$(arg filter_node_name)" pkg="ekf_rio_tc" type="rosbag_node" output="screen" launch-prefix="bash -c 'sleep 2; $0 $@' ">
+    <node name="$(arg filter_node_name)" pkg="ekf_rio_tc" type="rosbag_node" output="screen" required="true" launch-prefix="bash -c 'sleep 2; $0 $@' ">
         <rosparam file="$(find ekf_rio_tc)/config/sequence/$(arg config).yaml" command="load" ns=""/>
         <rosparam file="$(find ekf_rio_tc)/config/sequence/$(arg calibration).yaml" command="load" ns=""/>
         <param name="rosbag_path" value="$(arg path)/$(arg sequence).bag" type="string"/>
         <param name="bag_start" value="$(arg bag_start)" type="double"/>
         <param name="bag_duration" value="$(arg bag_duration)" type="double"/>
+        <param name="export_path" value="$(arg export_path)" type="string"/>
     </node>
     
     <!-- The pose recorder uses the ov_eval tool from the open-vins package -->
