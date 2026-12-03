@@ -1,3 +1,7 @@
+#include <algorithm>
+#include <fstream>
+#include <iomanip>
+#include <ros/param.h>
 #include <ekf_rio_tc/ekf_rio_filter.h>
 #include <rio_utils/math_helper.h>
 
@@ -190,13 +194,23 @@ bool EkfRioFilter::updateRadarEgoVelocity(
   const Matrix3 H_q_RtoI =
       math_helper::skewVec(R_RtoI.transpose() * v_RinR_filter);
 
+  static int jac_mode = -1;
+  static double ext_gate_w = 0.0;
+  if (jac_mode < 0) {
+    ros::param::param<int>("~ext_rot_jac_mode", jac_mode, 0);
+    ros::param::param<double>("~ext_gate_w", ext_gate_w, 0.0);
+  }
+  Matrix3 H_q_use = H_q_RtoI;
+  if (jac_mode == 1) H_q_use = math_helper::skewVec(v_RinR_filter);
+  else if (jac_mode == 2)
+    H_q_use = math_helper::skewVec(v_RinR_filter) * R_RtoI.transpose();
   H.block<3, 3>(0, error_idx_.attitude) = H_q_ItoG;
   H.block<3, 3>(0, error_idx_.bias_gyro) = H_b_g;
   H.block<3, 3>(0, error_idx_.velocity) = H_v_IinG;
   if (use_temp_calib) H.block<3, 1>(0, error_idx_.time_offset) = H_t_d;
-  if (use_ext_calib) {
+  if (use_ext_calib && w_meas.norm() > ext_gate_w) {
     H.block<3, 3>(0, error_idx_.ext_trans) = H_p_RinI;
-    H.block<3, 3>(0, error_idx_.ext_rot) = H_q_RtoI;
+    H.block<3, 3>(0, error_idx_.ext_rot) = H_q_use;
   }
 
   r = v_RinR - v_RinR_filter;
@@ -213,6 +227,41 @@ bool EkfRioFilter::updateRadarEgoVelocity(
     const double gamma_thresh =
         boost::math::quantile(chiSquaredDist, 1 - outlier_rejection_thresh);
 
+    static int adapt_mode = -1;
+    static double nis_ema = 3.0, nis_scale = 1.0, a_min = 0.25, a_max = 4.0,
+                  beta = 0.02, vmin = 0.3;
+    if (adapt_mode < 0) {
+      ros::param::param<int>("~nis_adapt", adapt_mode, 0);
+      ros::param::param<double>("~nis_a_min", a_min, 0.25);
+      ros::param::param<double>("~nis_a_max", a_max, 4.0);
+      ros::param::param<double>("~nis_beta", beta, 0.02);
+      ros::param::param<double>("~nis_vmin", vmin, 0.3);
+    }
+    if (adapt_mode == 1 && gamma < gamma_thresh && v_IinG.norm() > vmin) {
+      nis_ema = (1.0 - beta) * nis_ema + beta * gamma;
+      nis_scale = std::min(a_max, std::max(a_min, nis_ema / 3.0));
+    }
+    if (adapt_mode == 1) R_diag = R_diag * nis_scale;
+    Real gamma_s = gamma;
+    if (adapt_mode == 1)
+      gamma_s = r.transpose() * (H * getCovarianceMatrix() * H.transpose() +
+                                 Matrix(R_diag.asDiagonal())).inverse() * r;
+    {
+      static std::ofstream nis_file;
+      static bool nis_init = false;
+      if (!nis_init) {
+        std::string export_path;
+        if (ros::param::get("~export_path", export_path) && !export_path.empty()) {
+          nis_file.open(export_path + ".nis");
+          nis_file << std::fixed << std::setprecision(6);
+        }
+        nis_init = true;
+      }
+      if (nis_file.is_open())
+        nis_file << getTimestamp().toSec() << " " << gamma << " " << gamma_thresh << " "
+                 << (gamma < gamma_thresh ? 1 : 0) << " " << r.norm() << " "
+                 << sigma_v_RinR.mean() << " " << nis_scale << " " << gamma_s << "\n";
+    }
     if (gamma < gamma_thresh) {
       kfUpdate(r, H, R_diag);
     } else {

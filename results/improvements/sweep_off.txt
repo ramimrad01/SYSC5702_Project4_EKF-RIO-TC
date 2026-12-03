@@ -1,0 +1,14 @@
+config                                           nseq  APE_t  APE_r  RPE_t  RPE_r   (mean over Seq 1,4,7)
+Sequence_param                                      3   0.98   4.31  0.149  1.024
+Sequence_param_ext_mid_J1_mid_g0.52_L0              3   0.83   3.96  0.161  1.005
+Sequence_param_ext_mid_J1_mid_g0.52_L3              3   8.37   2.78  0.735  0.962
+Sequence_param_ext_mid_J1_mid_g0.69_L0              3   2.03   4.40  0.245  1.094
+Sequence_param_ext_mid_J1_mid_g0.69_L3              3  11.68   3.54  1.064  1.005
+Sequence_param_ext_mid_J1_mid_g0_L0                 3   1.63   3.70  0.206  0.923
+Sequence_param_ext_mid_J1_mid_g0_L3                 3   1.98   3.57  0.215  0.874
+Sequence_param_ext_wide_J1_L0                       3   1.64   3.46  0.207  0.958
+Sequence_param_ext_wide_J1_L3                       3   1.76   3.57  0.209  0.943
+Sequence_param_ext_wide_J1_wide_g0.52_L0            3   1.40   3.93  0.222  1.009
+Sequence_param_ext_wide_J1_wide_g0.52_L3            3   7.25   3.07  0.654  0.910
+Sequence_param_ext_wide_J1_wide_g0.69_L0            3   4.23   4.69  0.444  1.124
+Sequence_param_ext_wide_J1_wide_g0.69_L3            3  12.25   5.81  1.218  1.211

@@ -10,6 +10,7 @@ from scipy.spatial.transform import Rotation as Rot
 
 MODE = sys.argv[1] if len(sys.argv) > 1 else "origin"   # origin | umeyama
 MAXN = int(sys.argv[2]) if len(sys.argv) > 2 else 20
+FILT = os.environ.get("FILT")
 PAT = re.compile(r"(Sequence\d)_(.+)_(\d+)\.tum$")
 S, R = metrics.StatisticsType.rmse, metrics.PoseRelation
 
@@ -27,7 +28,7 @@ PAPER = {
   "Sequence7": (1.596, 6.039, 0.057, 1.365)}}
 
 ROFF = os.environ.get("ROFF")   # body-frame offset, rotvec in degrees, e.g. "1.59,0.76,-0.42"
-TAG = "_off" if ROFF else ""
+TAG = ("_off" if ROFF else "") + ("_f" if os.environ.get("FILT") else "")
 
 @lru_cache(maxsize=None)
 def load_gt(seq):
@@ -57,7 +58,7 @@ def evaluate(f):
 
 if __name__ == "__main__":
     files = [f for f in sorted(glob.glob("/data/est/*.tum"))
-             if PAT.search(f) and int(PAT.search(f).group(3)) <= MAXN]
+             if PAT.search(f) and int(PAT.search(f).group(3)) <= MAXN and (not FILT or re.search(FILT, f))]
     with Pool(min(8, os.cpu_count() or 1)) as p:
         results = p.map(evaluate, files)
     res, bad = collections.defaultdict(list), 0
@@ -72,4 +73,4 @@ if __name__ == "__main__":
         a = np.array(v); ref = PAPER.get(cfg, {}).get(seq)
         cells = [f"{names[k]} {a[:,k].mean():6.3f}±{a[:,k].std():5.3f}" +
                  (f" [{ref[k]:.3f}]" if ref else "") for k in range(4)]
-        print(f"{cfg:20s}{seq:10s}n={len(a):3d}  " + "   ".join(cells))
+        print(f"{cfg:46s}{seq:10s}n={len(a):3d}  " + "   ".join(cells))

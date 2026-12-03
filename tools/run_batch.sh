@@ -11,11 +11,15 @@ for cfg in $CFGS; do
   rosparam load $CD/$cfg.yaml /ekf_rio_tc
   rosparam load $CD/${EXT:-Sequence_extrinsic}.yaml /ekf_rio_tc
   rosparam load /data/bagparams.yaml /ekf_rio_tc
+  rosparam set /ekf_rio_tc/ext_rot_jac_mode ${JACMODE:-0}
+  rosparam set /ekf_rio_tc/ext_gate_w ${GATEW:-0.0}
+  rosparam set /ekf_rio_tc/nis_adapt ${NISADAPT:-0}
   for seq in $SEQS; do
     rosparam set /ekf_rio_tc/rosbag_path $BAGS/$seq.bag
     for i in $(seq $S $((S+N-1))); do
-      rosparam set /ekf_rio_tc/export_path /data/est/${seq}_${cfg}_$i.tum
-      timeout 60 rosrun ekf_rio_tc rosbag_node __name:=ekf_rio_tc > /data/logs/${seq}_${cfg}_$i.log 2>&1
+      rosparam set /ekf_rio_tc/export_path /data/est/${seq}_${cfg}${TAG}_$i.tum
+      LOG=/data/logs/${seq}_${cfg}${TAG}_$i.log
+      grep -q "Position Error 3D" $LOG 2>/dev/null || timeout 60 rosrun ekf_rio_tc rosbag_node __name:=ekf_rio_tc > $LOG 2>&1
     done
     echo "$cfg $seq done"
   done

@@ -450,6 +450,30 @@ void EkfRioRos::publish() {
                 << qq.z << " " << qq.w << "\n";
     }
   }
+
+  {
+    static std::ofstream state_file;
+    static bool state_init = false;
+    static unsigned long state_cnt = 0;
+    if (!state_init) {
+      std::string export_path;
+      if (ros::param::get("~export_path", export_path) && !export_path.empty()) {
+        state_file.open(export_path + ".state");
+        state_file << std::fixed << std::setprecision(6);
+      }
+      state_init = true;
+    }
+    if (state_file.is_open() && (state_cnt++ % 20 == 0)) {
+      const Eigen::Vector3d pr = ekf_rio_filter_.getExtTrans().cast<double>();
+      const Eigen::Matrix3d Rext = ekf_rio_filter_.getExtRot().cast<double>();
+      const Eigen::Quaterniond qr(Rext);
+      state_file << pose_stamped.header.stamp.toSec() << " "
+                 << static_cast<double>(ekf_rio_filter_.getBias().t_d) << " "
+                 << pr.x() << " " << pr.y() << " " << pr.z() << " "
+                 << qr.w() << " " << qr.x() << " " << qr.y() << " " << qr.z() << "\n";
+    }
+  }
+
   pub_pose_.publish(pose_stamped);
 
   // twist
