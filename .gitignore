@@ -5,3 +5,4 @@ __pycache__/
 build/
 devel/
 logs/
+*.baseline_nis

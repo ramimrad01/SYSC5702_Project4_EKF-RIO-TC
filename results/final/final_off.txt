@@ -1,0 +1,25 @@
+config                                  sequences         APE_t  APE_r  RPE_t  RPE_r
+Sequence_param_F_L0                     all 7               0.80   2.89  0.148  0.870
+Sequence_param_F_L0                     tuned 1,4,7         0.97   4.26  0.149  1.006
+Sequence_param_F_L0                     held-out 2,3,5,6    0.67   1.87  0.147  0.768
+Sequence_param_F_L3                     all 7              10.86  17.03  1.089  2.914
+Sequence_param_F_L3                     tuned 1,4,7        13.64  20.60  1.191  3.062
+Sequence_param_F_L3                     held-out 2,3,5,6    8.78  14.36  1.013  2.803
+Sequence_param_ext_mid_F_imp2_L0        all 7               1.47   2.32  0.209  0.773
+Sequence_param_ext_mid_F_imp2_L0        tuned 1,4,7         0.90   4.02  0.167  1.033
+Sequence_param_ext_mid_F_imp2_L0        held-out 2,3,5,6    1.90   1.05  0.240  0.578
+Sequence_param_ext_mid_F_imp2_L3        all 7               7.28   2.73  0.696  0.886
+Sequence_param_ext_mid_F_imp2_L3        tuned 1,4,7         8.44   2.83  0.743  0.969
+Sequence_param_ext_mid_F_imp2_L3        held-out 2,3,5,6    6.41   2.66  0.660  0.824
+Sequence_param_ext_wide_F_imp1_L0       all 7               1.57   2.26  0.211  0.737
+Sequence_param_ext_wide_F_imp1_L0       tuned 1,4,7         1.65   3.54  0.207  0.938
+Sequence_param_ext_wide_F_imp1_L0       held-out 2,3,5,6    1.51   1.30  0.213  0.585
+Sequence_param_ext_wide_F_imp1_L3       all 7               1.66   2.24  0.210  0.727
+Sequence_param_ext_wide_F_imp1_L3       tuned 1,4,7         1.76   3.53  0.208  0.908
+Sequence_param_ext_wide_F_imp1_L3       held-out 2,3,5,6    1.57   1.27  0.212  0.591
+
+sequences (of 7) improved vs baseline with the same extrinsic error:   APE_t APE_r RPE_t RPE_r
+Sequence_param_ext_mid_F_imp2_L0                 2      6      2      5
+Sequence_param_ext_mid_F_imp2_L3                 7      6      7      6
+Sequence_param_ext_wide_F_imp1_L0                1      5      1      5
+Sequence_param_ext_wide_F_imp1_L3                7      6      7      7
