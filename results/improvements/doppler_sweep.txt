@@ -1,0 +1,8 @@
+Doppler velocity scale sweep (mean over Seq 1,4,7; 20 runs each; offset-corrected)
+factor   APE_t  APE_r  RPE_t  RPE_r
+1.00     0.99   4.34   0.150  1.008   (baseline, 100 runs)
+0.97     0.93   3.54   0.162  1.054
+0.99     0.96   3.91   0.153  1.008
+1.01     0.99   4.50   0.147  1.062
+1.03     1.02   4.85   0.203  1.003
+factor 1.10 (2 runs, Seq 1): trajectory length 175.5 m vs 159.7 m (parameter is live, ~10% scale change)
