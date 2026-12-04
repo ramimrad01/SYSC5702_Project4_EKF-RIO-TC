@@ -14,6 +14,8 @@ for cfg in $CFGS; do
   rosparam set /ekf_rio_tc/ext_rot_jac_mode ${JACMODE:-0}
   rosparam set /ekf_rio_tc/ext_gate_w ${GATEW:-0.0}
   rosparam set /ekf_rio_tc/nis_adapt ${NISADAPT:-0}
+  rosparam set /ekf_rio_tc/irls_mode ${IRLS:-0}
+  rosparam set /ekf_rio_tc/snr_weight ${SNRW:-0}
   for seq in $SEQS; do
     rosparam set /ekf_rio_tc/rosbag_path $BAGS/$seq.bag
     for i in $(seq $S $((S+N-1))); do

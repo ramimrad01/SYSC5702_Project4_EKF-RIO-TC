@@ -1,0 +1,111 @@
+diff --git a/radar_ego_velocity_estimator/include/radar_ego_velocity_estimator/radar_ego_velocity_estimator.h b/radar_ego_velocity_estimator/include/radar_ego_velocity_estimator/radar_ego_velocity_estimator.h
+index 741d669..c5f7cef 100644
+--- a/radar_ego_velocity_estimator/include/radar_ego_velocity_estimator/radar_ego_velocity_estimator.h
++++ b/radar_ego_velocity_estimator/include/radar_ego_velocity_estimator/radar_ego_velocity_estimator.h
+@@ -115,6 +115,7 @@ private:
+   bool solve3DLsq(const Matrix& radar_data, Vector3& v_r, Matrix3& P_v_r, bool estimate_sigma = true);
+ 
+   bool solve3DOdr(const Matrix& radar_data, Vector3& v_r, Matrix3& P_v_r);
++  bool solve3DIrls(const Matrix& radar_data, const Vector& w_snr, Vector3& v_r, Matrix3& P_v_r, std::vector<uint>& inlier_idx_best);
+   /**
+    * @brief Helper function which estiamtes the number of RANSAC iterations
+    */
+diff --git a/radar_ego_velocity_estimator/src/radar_ego_velocity_estimator.cpp b/radar_ego_velocity_estimator/src/radar_ego_velocity_estimator.cpp
+index 6c4ff2b..e61c2b5 100644
+--- a/radar_ego_velocity_estimator/src/radar_ego_velocity_estimator.cpp
++++ b/radar_ego_velocity_estimator/src/radar_ego_velocity_estimator.cpp
+@@ -18,6 +18,8 @@
+ 
+ #include <random>
+ #include <algorithm>
++#include <numeric>
++#include <ros/param.h>
+ 
+ #include <angles/angles.h>
+ 
+@@ -168,7 +170,26 @@ bool RadarEgoVelocityEstimator::estimate(const sensor_msgs::PointCloud2& radar_s
+         for (const auto& v : valid_targets)
+           radar_data.row(idx++) = Vector4(v[idx_.r_x], v[idx_.r_y], v[idx_.r_z], v[idx_.v_d]);
+ 
+-        if (config_.use_ransac)
++        static int irls_mode = -1, snr_weight = 0;
++        static double snr_ref_db = 10.0;
++        if (irls_mode < 0)
++        {
++          ros::param::param<int>("~irls_mode", irls_mode, 0);
++          ros::param::param<int>("~snr_weight", snr_weight, 0);
++          ros::param::param<double>("~snr_ref_db", snr_ref_db, 10.0);
++        }
++        if (irls_mode > 0)
++        {
++          Vector w_snr = Vector::Ones(valid_targets.size());
++          if (snr_weight)
++            for (uint ii = 0; ii < valid_targets.size(); ++ii)
++              w_snr(ii) = std::min(1.0, std::pow(10.0, (valid_targets[ii][idx_.peak_db] - snr_ref_db) / 10.0));
++          std::vector<uint> inlier_idx_best;
++          success = solve3DIrls(radar_data, w_snr, v_r, P_v_r, inlier_idx_best);
++          for (const auto& ii : inlier_idx_best)
++            radar_scan_inlier.push_back(toRadarPointCloudType(valid_targets.at(ii), idx_));
++        }
++        else if (config_.use_ransac)
+         {
+           std::vector<uint> inlier_idx_best;
+           success = solve3DLsqRansac(radar_data, v_r, P_v_r, inlier_idx_best);
+@@ -350,3 +371,57 @@ bool RadarEgoVelocityEstimator::solve3DOdr(const Matrix& radar_data, Vector3& v_
+ 
+   return false;
+ }
++
++bool RadarEgoVelocityEstimator::solve3DIrls(const Matrix& radar_data, const Vector& w_snr, Vector3& v_r, Matrix3& P_v_r,
++                                            std::vector<uint>& inlier_idx_best)
++{
++  static int mode = -1, iters = 10;
++  static double kmult = 1.0;
++  if (mode < 0)
++  {
++    ros::param::param<int>("~irls_mode", mode, 1);  // 1 = Huber, 2 = Cauchy
++    ros::param::param<int>("~irls_iter", iters, 10);
++    ros::param::param<double>("~irls_k", kmult, 1.0);
++  }
++  const int n = radar_data.rows();
++  if (n < 4) return false;
++  Matrix H(n, 3);
++  H.col(0) = radar_data.col(0);
++  H.col(1) = radar_data.col(1);
++  H.col(2) = radar_data.col(2);
++  const Vector y = radar_data.col(3);
++  const double k = kmult * (mode == 1 ? 1.345 : 2.385);
++
++  Vector w_rob = Vector::Ones(n);
++  Vector3 v = Vector3::Zero();
++  for (int it = 0; it < iters; ++it)
++  {
++    Matrix Hw = H;
++    for (int i = 0; i < n; ++i) Hw.row(i) *= w_snr(i) * w_rob(i);
++    const Matrix A = H.transpose() * Hw;
++    const Vector3 b = Hw.transpose() * y;
++    Eigen::JacobiSVD<Matrix> svd(A);
++    const Real cond = svd.singularValues()(0) / svd.singularValues()(svd.singularValues().size() - 1);
++    if (!(std::fabs(cond) < config_.max_r_cond)) return false;
++    v = A.ldlt().solve(b);
++    const Vector r = y - H * v;
++    std::vector<double> ar(n);
++    for (int i = 0; i < n; ++i) ar[i] = std::fabs(r(i));
++    std::nth_element(ar.begin(), ar.begin() + n / 2, ar.end());
++    const double scale = std::max(1.4826 * ar[n / 2], 0.03);
++    for (int i = 0; i < n; ++i)
++    {
++      const double u = r(i) / (k * scale);
++      w_rob(i) = (mode == 1) ? (std::fabs(u) <= 1.0 ? 1.0 : 1.0 / std::fabs(u)) : 1.0 / (1.0 + u * u);
++    }
++  }
++  const Vector r = y - H * v;
++  inlier_idx_best.clear();
++  for (int i = 0; i < n; ++i)
++    if (std::fabs(r(i)) < config_.inlier_thresh) inlier_idx_best.emplace_back(i);
++  if (inlier_idx_best.size() < 4) return false;
++  Matrix inl(inlier_idx_best.size(), 4);
++  for (uint i = 0; i < inlier_idx_best.size(); ++i)
++    inl.row(i) = radar_data.row(inlier_idx_best[i]) * std::sqrt(w_snr(inlier_idx_best[i]));
++  return solve3DLsq(inl, v_r, P_v_r, true);
++}
