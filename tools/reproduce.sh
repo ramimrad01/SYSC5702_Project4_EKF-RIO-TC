@@ -10,9 +10,7 @@ source /opt/ros/noetic/setup.bash
 git config --global --add safe.directory '*'
 mkdir -p /data/est /data/logs /data/gt
 
-echo "== 1/5 apply the radar_ego_velocity_estimator patch (adds the IRLS option; default behaviour unchanged)"
-cd $REPO/reve
-if git apply --check $TOOLS/reve_irls.patch 2>/dev/null; then git apply $TOOLS/reve_irls.patch && echo applied; else echo "already applied (or not applicable)"; fi
+echo "== 1/5 REVE with the IRLS option is vendored in reve/ (nothing to apply)"
 
 echo "== 2/5 build"
 cd /ws && catkin build > /data/logs/build.log 2>&1 || { tail -30 /data/logs/build.log; exit 1; }
