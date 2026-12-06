@@ -33,42 +33,45 @@ for a, (ki, t) in zip(ax, [(0, "APE translation [m]"), (3, "RPE rotation, 10 m [
     for j, (cfg, lab, c) in enumerate([("Sequence_param_noTC", "ours, TC off", "#d95f02"), ("Sequence_param", "ours, TC on", "#1f77b4")]):
         m = [np.mean(B[cfg][s], axis=0)[ki] for s in SEQS]; sd = [np.std(B[cfg][s], axis=0)[ki] for s in SEQS]
         a.bar(x + (j - 0.5) * 0.38, m, 0.36, yerr=sd, color=c, label=lab, capsize=1.5)
-        a.plot(x + (j - 0.5) * 0.38, [PAPER[cfg][s - 1][ki] for s in SEQS], "k_", ms=7, mew=1.5, label="paper" if j == 0 else None)
+        a.plot(x + (j - 0.5) * 0.38, [PAPER[cfg][s - 1][ki] for s in SEQS], "D", color="#e41a1c", ms=3, mec="k", mew=0.4, ls="", label="paper (Table II)" if j == 0 else None)
     a.set_title(t); a.set_xlabel("sequence")
-ax[0].legend(); save(fig, "fig_baseline")
+ax[0].set_ylim(0, 3.5); ax[0].legend(loc="upper left", ncol=3, fontsize=5.5); save(fig, "fig_baseline")
 
-# ---- Fig B: trajectories (start-anchored, top view)
+# ---- Fig B: position error over time (median and 10-90% band over runs 1-20, start-anchored)
 def tum(p): d = np.loadtxt(p); return d[:, 0], d[:, 1:4], d[:, 4:8]
-def aligned(gt_f, est_f):
-    tg, pg, qg = tum(gt_f); te, pe, qe = tum(est_f)
+def err_curve(n, cfg, idx, grid):
+    tg, pg, qg = tum(f"{DATA}/gt/Sequence{n}_gt.tum"); te, pe, qe = tum(f"{DATA}/est/Sequence{n}_{cfg}_{idx}.tum")
     i = np.argmin(abs(tg - te[0])); Ra = Rot.from_quat(qg[i]) * Rot.from_quat(qe[0]).inv()
     pe2 = Ra.apply(pe) + (pg[i] - Ra.apply(pe[0]))
-    return pg[tg >= te[0], :2], pe2[:, :2]
-fig, ax = plt.subplots(1, 3, figsize=(7.16, 2.4))
+    j = np.clip(np.searchsorted(tg, te), 0, len(tg) - 1)
+    return np.interp(grid, te - te[0], np.linalg.norm(pe2 - pg[j], axis=1))
+fig, ax = plt.subplots(1, 3, figsize=(7.16, 2.3), constrained_layout=True)
+grid = np.linspace(0, 250, 251)
 for a, n in zip(ax, (1, 4, 7)):
-    g, e_on = aligned(f"{DATA}/gt/Sequence{n}_gt.tum", f"{DATA}/est/Sequence{n}_Sequence_param_F_L0_1.tum")
-    _, e_off = aligned(f"{DATA}/gt/Sequence{n}_gt.tum", f"{DATA}/est/Sequence{n}_Sequence_param_noTC_1.tum")
-    a.plot(g[:, 0], g[:, 1], "k--", label="ground truth"); a.plot(e_off[:, 0], e_off[:, 1], color="#d95f02", label="TC off")
-    a.plot(e_on[:, 0], e_on[:, 1], color="#1f77b4", label="TC on"); a.set_aspect("equal"); a.set_title(f"Sequence {n}")
-    a.set_xlabel("x [m]")
-ax[0].set_ylabel("y [m]"); ax[0].legend(); save(fig, "fig_traj")
+    for cfg, lab, c in [("Sequence_param_noTC", "TC off", "#d95f02"), ("Sequence_param_F_L0", "TC on", "#1f77b4")]:
+        E = np.array([err_curve(n, cfg, k, grid) for k in range(1, 21)])
+        lo, med, hi = np.percentile(E, [10, 50, 90], axis=0)
+        a.fill_between(grid, lo, hi, color=c, alpha=0.25, lw=0); a.plot(grid, med, color=c, label=lab)
+    a.set_title(f"Sequence {n}"); a.set_xlabel("time [s]")
+ax[0].set_ylabel("position error [m]")
+fig.legend(*ax[0].get_legend_handles_labels(), loc="outside upper center", ncol=2); save(fig, "fig_error_time")
 
-# ---- Fig C: robustness to extrinsic error
+# ---- Fig C: robustness to extrinsic error (dots: individual sequences, dash: mean over 7 sequences)
 M = load(f"{DATA}/merged_off.csv")
 CF = [("Sequence_param_F", "baseline (no ext. estimation)", "#555555"),
       ("Sequence_param_ext_wide_F_imp1orig", "original Jacobian", "#e7298a"),
       ("Sequence_param_ext_wide_F_imp1", "corrected Jacobian (imp. 1)", "#1b9e77"),
       ("Sequence_param_ext_mid_F_imp2", "gated, mid prior", "#7570b3")]
-def agg(cfg, ki):
-    v = [np.mean(M[cfg][s], axis=0)[ki] for s in SEQS]; return np.mean(v), np.std(v)
-fig, ax = plt.subplots(1, 2, figsize=(7.16, 2.4))
+fig, ax = plt.subplots(1, 2, figsize=(7.16, 2.6), constrained_layout=True)
 for a, (ki, t) in zip(ax, [(0, "APE translation [m]"), (2, "RPE translation, 10 m [m]")]):
     for j, (stem, lab, c) in enumerate(CF):
         for l, L in enumerate(("L0", "L3")):
-            m, sd = agg(f"{stem}_{L}", ki)
-            a.bar(l + (j - 1.5) * 0.2, m, 0.19, yerr=sd, color=c, capsize=1.5, label=lab if l == 0 else None)
+            vals = np.array([np.mean(M[f"{stem}_{L}"][s], axis=0)[ki] for s in SEQS])
+            xc = l + (j - 1.5) * 0.18
+            a.plot(xc + np.linspace(-0.04, 0.04, 7), vals, "o", ms=2, color=c, alpha=0.55)
+            a.plot([xc], [vals.mean()], "_", ms=10, mew=2, color=c, label=lab if l == 0 else None)
     a.set_xticks([0, 1]); a.set_xticklabels(["nominal extrinsics", "10 deg / 15 cm error"]); a.set_yscale("log"); a.set_title(t)
-ax[0].legend(loc="upper left"); save(fig, "fig_robust")
+fig.legend(*ax[0].get_legend_handles_labels(), loc="outside upper center", ncol=4); save(fig, "fig_robust")
 
 # ---- Fig D: extrinsic and time-offset convergence
 conv = collections.defaultdict(dict)
@@ -76,15 +79,16 @@ pat = re.compile(r"^(\S+)\s+(L\d)\s+\(\d+, \d+\)\s+Sequence(\d)\s+(\S+)\s+(\S+)\
 for line in open(f"{DATA}/final_converge.txt"):
     m = pat.match(line)
     if m: cfg, L, s, td, rot, tr = m.groups(); conv[(cfg, L)][int(s)] = (float(td), float(rot), float(tr))
-SER = [("Sequence_param_ext_wide_F_imp1", "L0", "imp. 1, nominal", "#1b9e77", ""), ("Sequence_param_ext_wide_F_imp1", "L3", "imp. 1, 10 deg / 15 cm", "#1b9e77", "//"),
-       ("Sequence_param_ext_mid_F_imp2", "L0", "gated, nominal", "#7570b3", ""), ("Sequence_param_ext_mid_F_imp2", "L3", "gated, 10 deg / 15 cm", "#7570b3", "//")]
-fig, ax = plt.subplots(1, 3, figsize=(7.16, 2.3))
+SER = [("Sequence_param_ext_wide_F_imp1", "L0", "imp. 1, nominal", "#1b9e77", "o"), ("Sequence_param_ext_wide_F_imp1", "L3", "imp. 1, 10 deg / 15 cm", "#1b9e77", "s"),
+       ("Sequence_param_ext_mid_F_imp2", "L0", "gated, nominal", "#7570b3", "o"), ("Sequence_param_ext_mid_F_imp2", "L3", "gated, 10 deg / 15 cm", "#7570b3", "s")]
+fig, ax = plt.subplots(1, 3, figsize=(7.16, 2.5), constrained_layout=True)
 for a, (idx, t) in zip(ax, [(1, "rotation error vs nominal [deg]"), (2, "translation error vs nominal [cm]"), (0, "estimated t_d [s]")]):
-    for j, (cfg, L, lab, c, h) in enumerate(SER):
-        a.bar(np.arange(1, 8) + (j - 1.5) * 0.2, [conv[(cfg, L)][s][idx] for s in SEQS], 0.19, color=c, hatch=h, label=lab)
-    a.set_title(t); a.set_xlabel("sequence")
+    for j, (cfg, L, lab, c, mk) in enumerate(SER):
+        a.plot(np.arange(1, 8) + (j - 1.5) * 0.12, [conv[(cfg, L)][s][idx] for s in SEQS], mk, color=c, ms=3, ls="", label=lab)
+    a.set_xticks(range(1, 8)); a.set_title(t); a.set_xlabel("sequence")
 ax[0].axhline(10, color="k", ls=":", lw=0.8); ax[1].axhline(15, color="k", ls=":", lw=0.8)
-ax[0].legend(fontsize=5); save(fig, "fig_converge")
+ax[2].set_ylim(-0.125, -0.105); ax[2].axhline(-0.114, color="k", ls=":", lw=0.8)
+fig.legend(*ax[0].get_legend_handles_labels(), loc="outside lower center", ncol=4); save(fig, "fig_converge")
 
 # ---- Fig E: deterministic IRLS vs the RANSAC run distribution
 I = load(f"{DATA}/irls_off.csv"); R = M["Sequence_param_F_L0"]
