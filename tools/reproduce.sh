@@ -28,6 +28,7 @@ for L in L0 L3; do
   JACMODE=1 EXT=Sequence_extrinsic_$L TAG=_F_imp1_$L /data/run_batch.sh "$ALL" Sequence_param_ext_wide $N 1           # improvement 1
 done
 IRLS=2 SNRW=1 EXT=Sequence_extrinsic_L0 TAG=_F_irls2s1_L0 /data/run_batch.sh "$ALL" Sequence_param 1 1                 # improvement 2 (deterministic, 1 run)
+for L in L0 L3; do JACMODE=1 IRLS=2 SNRW=1 EXT=Sequence_extrinsic_$L TAG=_F_imp12_$L /data/run_batch.sh "$ALL" Sequence_param_ext_wide 1 1; done   # improvements 1+2 combined (deterministic, 1 run)
 if [ "$MODE" = full ]; then
   for L in L0 L3; do
     JACMODE=0 EXT=Sequence_extrinsic_$L TAG=_F_imp1orig_$L /data/run_batch.sh "$ALL" Sequence_param_ext_wide $N 1     # ablation: original Jacobian

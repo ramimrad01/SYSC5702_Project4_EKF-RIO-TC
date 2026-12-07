@@ -72,6 +72,8 @@ random RANSAC runs):**
 | Improvement 1 with 10 deg / 15 cm extrinsic error | about 1.6 | about 0.21 |
 | Improvement 1, nominal extrinsics | about 1.5 | about 0.21 |
 | Improvement 2 (IRLS), nominal extrinsics | about 0.85 | about 0.15 |
+| Improvements 1 + 2 combined, nominal extrinsics | about 1.28 | about 0.19 |
+| Improvements 1 + 2 combined, 10 deg / 15 cm extrinsic error | about 1.35 | about 0.19 |
 
 ## 3. Full reproduction (about 5 hours)
 
