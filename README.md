@@ -116,7 +116,7 @@ Parameter files (`ekf_rio_tc/config/sequence/`): `Sequence_param` (baseline, tem
 Naming of the result sets (as used in `results/` and the scripts): `_F_L0`, `_F_L3` baseline at nominal and at 10 deg / 15 cm
 extrinsic error; `_F_imp1_L*` improvement 1; `_F_imp1orig_L*` original-Jacobian ablation; `_F_imp2_L*` the excitation-gated
 estimation ablation (historical tag name); `_F_irls<1|2>s<0|1>_L0` IRLS variants (Huber/Cauchy, without/with SNR weighting;
-**improvement 2 is `_F_irls2s1_L0`**).
+**improvement 2 is `_F_irls2s1_L0`**). `_F_imp12_L*` is improvement 1 and improvement 2 combined (`JACMODE=1 IRLS=2 SNRW=1`, deterministic).
 
 The original launch-file interface also works (`roslaunch ekf_rio_tc Sequence_rosbag.launch sequence:=Sequence1 config:=Sequence_param tag:=1`);
 it writes `/data/est/<sequence>_<config>_<tag>.tum`.
@@ -161,7 +161,7 @@ Raw trajectories (about 1 GB) are not stored; `reproduce.sh full` regenerates th
 `reproduce.sh` (entry point), `verify_clean_clone.sh` (host-side test: fresh clone, image build, quick reproduction),
 `run_batch.sh`, `run_trials.sh` (batch runners), `extract_gt.py`, `evaluate2.py`, `summ_final.py`, `ext_converge.py`,
 `rot_diag.py`, `lever_diag.py`, `irls_report.py`, `make_figures.py`, `reve_irls.patch`, and the scripts used for the individual
-sweeps (`run_final.sh`, `run_irls.sh`, `run_gate_sweep.sh`, `run_jac_test.sh`, `run_rot_test.sh`, `extras.sh`, `overnight.sh`, `make_loo_ext.py`).
+sweeps (`run_final.sh`, `run_irls.sh`, `run_gate_sweep.sh`, `run_jac_test.sh`, `run_rot_test.sh`, `extras.sh`, `overnight.sh`, `make_loo_ext.py`, `run_ext_study.sh`, `make_ext_variants.py`), plus smaller helpers (`irls_timing.sh`, `imu_rates.py`, `nis_summary3.py`, `summ3.py`, `evaluate.py` = earlier version of `evaluate2.py`, `bagparams.yaml`).
 
 ## 9. Known limitations
 

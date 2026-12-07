@@ -1,0 +1,8 @@
+sequence   RANSAC ms/call IRLS ms/call   RANSAC s/run   IRLS s/run
+Sequence1           0.145        0.050          0.394        0.130
+Sequence2           0.141        0.043          0.401        0.130
+Sequence3           0.140        0.040          0.310        0.100
+Sequence4           0.140        0.050          0.420        0.140
+Sequence5           0.147        0.050          0.413        0.133
+Sequence6           0.130        0.040          0.385        0.120
+Sequence7           0.150        0.050          0.520        0.170
