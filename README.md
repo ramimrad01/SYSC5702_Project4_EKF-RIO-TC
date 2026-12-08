@@ -1,6 +1,6 @@
 # SYSC 5702 W, Project 4: Experimental Investigation of Radar-Inertial Sensor Fusion
 
-Author: `Rami Mrad` (Carleton University, Fall 2026)
+Author: Rami Mrad (Carleton University, Fall 2026)
 
 This repository is a fork of **EKF-RIO-TC** ("EKF-Based Radar-Inertial Odometry With Online
 Temporal Calibration", IEEE Robotics and Automation Letters, 2025; arXiv 2502.00661). It contains
