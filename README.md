@@ -1,4 +1,4 @@
-# SYSC 5702 W, Project 4: Experimental Investigation of Radar-Inertial Sensor Fusion
+# SYSC 5702, Project 4: Experimental Investigation of Radar-Inertial Sensor Fusion
 
 Author: Rami Mrad (Carleton University, Fall 2026)
 
